@@ -1,0 +1,113 @@
+# ============================================================================
+# Al-Anqa Foundation — Apache configuration
+# Works on DirectAdmin / cPanel shared hosting (Apache + mod_rewrite).
+# ============================================================================
+
+# Default to UTF-8
+AddDefaultCharset UTF-8
+
+# Use index.php as the directory index
+DirectoryIndex index.php index.html
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # If the site lives in a subfolder, uncomment and set RewriteBase:
+    # RewriteBase /
+
+    # --- Pretty URLs ---------------------------------------------------------
+    # /about            -> /pages/about.php
+    # /programs         -> /pages/programs.php
+    # /work             -> /pages/work.php
+    # /stories          -> /pages/stories.php
+    # /gallery          -> /pages/gallery.php
+    # /partners         -> /pages/partners.php
+    # /contact          -> /pages/contact.php
+    # /donate           -> /pages/donate.php
+    # /volunteer        -> /pages/volunteer.php
+    # /book             -> /pages/book.php
+    # /project/<slug>   -> /pages/project.php?slug=<slug>
+    # /story/<slug>     -> /pages/story.php?slug=<slug>
+
+    # Skip rewrites for existing files/dirs
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    RewriteRule ^project/([A-Za-z0-9_-]+)/?$ pages/project.php?slug=$1 [L,QSA]
+    RewriteRule ^story/([A-Za-z0-9_-]+)/?$ pages/story.php?slug=$1 [L,QSA]
+
+    RewriteRule ^(about|programs|work|stories|gallery|partners|contact|donate|volunteer|book)/?$ pages/$1.php [L,QSA]
+</IfModule>
+
+# ============================================================================
+# Security — block direct web access to sensitive folders
+# ============================================================================
+# Block the whole includes/ and sql/ directories
+RewriteRule ^includes/ - [F,L]
+RewriteRule ^sql/ - [F,L]
+
+# Belt-and-braces: deny by path for servers without mod_rewrite here
+<IfModule mod_authz_core.c>
+    <FilesMatch "\.(sql|md)$">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+<IfModule !mod_authz_core.c>
+    <FilesMatch "\.(sql|md)$">
+        Order allow,deny
+        Deny from all
+    </FilesMatch>
+</IfModule>
+
+# Protect config and dotfiles
+<FilesMatch "^(config\.php|\.env|\.htaccess|\.gitignore)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Prevent direct access to PHP files inside includes/ even without rewrite
+<IfModule mod_alias.c>
+    RedirectMatch 403 ^/?includes/.*\.php$
+    RedirectMatch 403 ^/?sql/.*$
+</IfModule>
+
+# Disable directory listing
+Options -Indexes
+
+# Prevent execution / access in the uploads folder being used for scripts
+<IfModule mod_rewrite.c>
+    RewriteRule ^assets/uploads/.*\.(php|phtml|php3|php4|php5|pl|py|cgi|sh)$ - [F,L]
+</IfModule>
+
+# ============================================================================
+# Performance — caching & compression
+# ============================================================================
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/css application/javascript application/json image/svg+xml
+</IfModule>
+
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 1 month"
+    ExpiresByType application/javascript "access plus 1 month"
+    ExpiresByType image/png "access plus 1 month"
+    ExpiresByType image/jpeg "access plus 1 month"
+    ExpiresByType image/svg+xml "access plus 1 month"
+    ExpiresByType image/webp "access plus 1 month"
+</IfModule>
+
+# Security headers
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# Custom error documents (optional — fall back gracefully if missing)
+# ErrorDocument 404 /index.php

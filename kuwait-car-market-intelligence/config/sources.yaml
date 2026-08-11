@@ -1,0 +1,186 @@
+# ============================================================================
+# sources.yaml  --  Per-source configuration
+# ----------------------------------------------------------------------------
+# The scrapers are CONFIG-DRIVEN: CSS selectors, URLs, rate limits and the
+# "page-shape self-check" all live here. When a website changes its HTML you
+# recalibrate selectors HERE -- usually no Python change needed.
+#
+# CRITICAL SAFETY BEHAVIOUR (per requirement "if the site changed, don't give
+# wrong data"): each source has a `sanity` block. Before extracting, the scraper
+# verifies the listing/detail container selector actually matches something and
+# that a minimum number of items were found. If the self-check fails the source
+# is marked Source_Status=FAILED and NO rows are emitted for it -- we prefer an
+# empty, honest result over silently wrong columns.
+# ============================================================================
+
+# Global polite-scraping defaults (overridable per source).
+defaults:
+  respect_robots: true            # hard-check robots.txt before every fetch
+  user_agent: "KuwaitCarMarketIntelligence/1.0 (+research; contact: your-email@example.com)"
+  request_timeout_seconds: 30
+  rate_limit_seconds: 3.0         # min delay between requests to the same host
+  max_retries: 3
+  retry_backoff_seconds: 2.0      # 2, 4, 8 ...
+  max_pages: 5                    # safety cap per run (raise once validated)
+  headless: true
+
+validation:
+  price_min_kwd: 100
+  price_max_kwd: 200000
+  year_min: 1980
+  year_max: 2027
+  mileage_min_km: 0
+  mileage_max_km: 1000000
+  price_jump_pct: 40
+
+# ----------------------------------------------------------------------------
+sources:
+
+  # ==========================================================================
+  # 1) OpenSooq Kuwait  --  classifieds marketplace (DYNAMIC / JS-rendered)
+  # ==========================================================================
+  opensooq_kw:
+    enabled: true
+    scraper: opensooq                 # -> scrapers/opensooq.py
+    display_name: "OpenSooq Kuwait"
+    category: "Marketplace"
+    source_type_default: "Marketplace - Private Seller"
+    website: "https://kw.opensooq.com"
+    country: "Kuwait"
+    engine: "playwright"              # site is JS-heavy; static requests won't work
+    # Search / listing pages to walk. {page} is substituted 1..max_pages.
+    listing_urls:
+      - "https://kw.opensooq.com/en/cars/cars-for-sale?page={page}"
+    rate_limit_seconds: 5.0           # be gentle with a big marketplace
+    max_pages: 3
+    # ---- selectors (CALIBRATE against live HTML; see README validation step)
+    selectors:
+      listing_card: "[data-id], article.postListItemData, div.postListItem"
+      card_link: "a[href*='/en/search/']"
+      card_title: "h2, h3, .postTitle"
+      card_price: "[data-testid='price'], .price, .postPrice"
+      # detail page (opened per listing)
+      detail_title: "h1"
+      detail_price: "[data-testid='price'], .price"
+      detail_spec_rows: "table tr, ul.spec-list li, .params .param"
+      detail_spec_label: "td:first-child, .label, .param-key"
+      detail_spec_value: "td:last-child, .value, .param-value"
+      detail_seller_name: ".member-name, [data-testid='seller-name']"
+      detail_seller_badge: ".shop-badge, .dealer-badge, .member-type"
+      detail_location: ".location, [data-testid='location']"
+      detail_description: ".post-description, [data-testid='description']"
+      detail_date: "time, .post-date"
+    # Map the site's spec-row labels (Arabic/English) to our schema fields.
+    spec_label_map:
+      "brand": "Brand_Raw"
+      "الماركة": "Brand_Raw"
+      "make": "Brand_Raw"
+      "model": "Model_Raw"
+      "الموديل": "Model_Raw"
+      "trim": "Variant_Raw"
+      "الفئة": "Variant_Raw"
+      "year": "Model_Year"
+      "سنة الصنع": "Model_Year"
+      "kilometers": "Mileage_KM"
+      "المسافة المقطوعة": "Mileage_KM"
+      "mileage": "Mileage_KM"
+      "transmission": "Transmission_Raw"
+      "ناقل الحركة": "Transmission_Raw"
+      "fuel": "Fuel_Type_Raw"
+      "نوع الوقود": "Fuel_Type_Raw"
+      "engine size": "Engine_Size_L"
+      "سعة المحرك": "Engine_Size_L"
+      "body type": "Body_Type_Raw"
+      "نوع الهيكل": "Body_Type_Raw"
+      "exterior color": "Exterior_Color_Raw"
+      "اللون الخارجي": "Exterior_Color_Raw"
+      "interior color": "Interior_Color_Raw"
+      "اللون الداخلي": "Interior_Color_Raw"
+      "condition": "Condition"
+      "الحالة": "Condition"
+      "regional specs": "Specs_Region"
+      "المواصفات الإقليمية": "Specs_Region"
+      "warranty": "Warranty"
+      "الكفالة": "Warranty"
+    # Words that indicate the seller is a dealer/showroom, not a private user.
+    dealer_signals: ["showroom", "معرض", "dealer", "تاجر", "gallery", "معارض", "trading", "company", "شركة"]
+    sanity:
+      min_cards_per_page: 5           # fewer than this on page 1 => layout changed
+      require_selectors: ["listing_card"]
+
+  # ==========================================================================
+  # 2) MG Kuwait  --  official dealer site (new-car prices + offers)
+  # ==========================================================================
+  mg_kuwait:
+    enabled: true
+    scraper: mg_kuwait                # -> scrapers/mg_kuwait.py
+    display_name: "MG Kuwait"
+    category: "Official"
+    source_type_default: "Official Dealer"
+    website: "https://www.mgkuwait.com"
+    country: "Kuwait"
+    engine: "playwright"              # WordPress + JS; static may partially work
+    dealer_name: "MG Kuwait"
+    brand_fixed: "MG"                 # every vehicle on this site is an MG
+    models_index_url: "https://www.mgkuwait.com/models/"
+    offers_url: "https://www.mgkuwait.com/offers/"
+    rate_limit_seconds: 4.0
+    max_pages: 30                     # number of model pages to follow
+    selectors:
+      # models index
+      model_card: ".model-card, .vehicle-card, article.model, .models-listing .item"
+      model_link: "a"
+      model_name: "h2, h3, .model-title, .title"
+      model_price: ".price, .starting-price, .model-price"
+      # model detail page
+      detail_name: "h1, .model-name"
+      detail_price: ".price, .starting-price, [class*='price']"
+      detail_spec_rows: ".specs li, table.specs tr, .specifications .row"
+      detail_spec_label: ".label, td:first-child, .spec-key"
+      detail_spec_value: ".value, td:last-child, .spec-value"
+      variant_row: ".trim, .grade, .variant, .version"
+      variant_name: ".trim-name, .grade-name, h3"
+      variant_price: ".trim-price, .grade-price, .price"
+      # offers page
+      offer_card: ".offer, .promotion, article.offer, .offers-listing .item"
+      offer_title: "h2, h3, .offer-title"
+      offer_price: ".price, .offer-price"
+      offer_normal_price: ".old-price, .was-price, del"
+      offer_description: ".offer-description, .content, p"
+      offer_link: "a"
+      offer_dates: ".offer-dates, .validity, .date"
+    spec_label_map:
+      "engine": "Engine"
+      "المحرك": "Engine"
+      "power": "Horsepower_HP"
+      "horsepower": "Horsepower_HP"
+      "القوة": "Horsepower_HP"
+      "torque": "Torque_NM"
+      "عزم": "Torque_NM"
+      "transmission": "Transmission_Raw"
+      "ناقل الحركة": "Transmission_Raw"
+      "drive": "Drive_Type"
+      "drivetrain": "Drive_Type"
+      "fuel": "Fuel_Type_Raw"
+      "seats": "Seats"
+      "المقاعد": "Seats"
+      "body": "Body_Type_Raw"
+      "warranty": "Warranty"
+      "الضمان": "Warranty"
+      "service": "Service_Package"
+    # Keywords that classify an offer into Offer_Type (first match wins).
+    offer_type_keywords:
+      "Ramadan": ["ramadan", "رمضان"]
+      "Summer": ["summer", "صيف"]
+      "Year-End": ["year end", "year-end", "نهاية العام"]
+      "National Day": ["national day", "العيد الوطني", "hala february", "هلا فبراير"]
+      "Finance": ["finance", "installment", "monthly", "تقسيط", "تمويل"]
+      "Cashback": ["cashback", "cash back", "كاش باك"]
+      "Trade-In": ["trade-in", "trade in", "استبدال"]
+      "Free Service": ["free service", "خدمة مجانية"]
+      "Free Insurance": ["free insurance", "تأمين مجاني"]
+      "Zero Down Payment": ["zero down", "0 down", "بدون دفعة"]
+      "Warranty Extension": ["warranty extension", "extended warranty", "تمديد الضمان"]
+    sanity:
+      min_cards_per_page: 3
+      require_selectors: ["model_card"]

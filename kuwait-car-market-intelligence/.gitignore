@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+*.egg-info/
+
+# Runtime data (historical store + generated reports)
+# NOTE: the historical store IS your dataset. Do NOT delete it between runs.
+# It is git-ignored here so the repo stays clean; back it up separately in production.
+data/*.jsonl
+data/*.parquet
+output/*.xlsx
+output/*.csv
+logs/*.log
+
+# Keep the folders in git
+!data/.gitkeep
+!output/.gitkeep
+!logs/.gitkeep
+
+# Saved HTML fixtures captured live are large; keep only curated ones under tests/fixtures
+data/raw_html/
+
+# OS
+.DS_Store

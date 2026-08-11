@@ -1,0 +1,19 @@
+# ---- Kuwait Car Market Intelligence: runtime dependencies ----
+# HTTP + static parsing
+requests>=2.31.0
+beautifulsoup4>=4.12.0
+lxml>=5.1.0
+
+# Dynamic sites (JS-rendered). Install browser with: python -m playwright install chromium
+playwright>=1.44.0
+
+# Config
+PyYAML>=6.0.1
+
+# Excel export (Power BI source of truth)
+openpyxl>=3.1.2
+
+# Retry/backoff for polite scraping
+tenacity>=8.2.3
+
+# Robots.txt handling is stdlib (urllib.robotparser)

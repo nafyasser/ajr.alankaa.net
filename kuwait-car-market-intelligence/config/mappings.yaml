@@ -1,0 +1,130 @@
+# ============================================================================
+# mappings.yaml  --  Vehicle name & attribute standardization
+# ----------------------------------------------------------------------------
+# Format for each block:  Canonical_Value: [list, of, raw, aliases]
+# Matching is case/space/dash/Arabic-digit insensitive (see utils.slugify).
+# Add aliases freely; you never need to touch Python to extend these.
+#
+# Golden rule: only map an alias you are SURE about. A wrong brand map is worse
+# than leaving a value unnormalized (it just falls back to Title Case).
+# ============================================================================
+
+brands:
+  MG: ["مج", "ام جي", "morris garage", "morris garages", "moris garage", "mg motor", "mg motors"]
+  Toyota: ["تويوتا"]
+  Nissan: ["نيسان"]
+  Ford: ["فورد"]
+  Kia: ["كيا"]
+  Hyundai: ["هيونداي", "هيونداي", "hyndai"]
+  Jetour: ["جيتور"]
+  Honda: ["هوندا"]
+  Chevrolet: ["شيفروليه", "شفروليه", "chevy"]
+  Mitsubishi: ["ميتسوبيشي", "متسوبيشي"]
+  Mazda: ["مازدا"]
+  Geely: ["جيلي"]
+  Chery: ["شيري"]
+  GAC: ["جاك", "gac motor"]
+  Changan: ["شانجان", "تشانجان"]
+  BYD: ["بي واي دي"]
+  Suzuki: ["سوزوكي"]
+  Lexus: ["لكزس", "لكسز"]
+  BMW: ["بي ام دبليو", "بمw"]
+  Mercedes-Benz: ["مرسيدس", "مرسيدس بنز", "mercedes", "benz"]
+
+# Models are nested per canonical brand so "HS" only resolves under MG, etc.
+# (This is the MG Kuwait line-up as of 2026; extend per brand as you add dealers.)
+models:
+  MG:
+    "MG3": ["mg 3", "3", "mg3"]
+    "MG5": ["mg 5", "5", "mg5"]
+    "MG6": ["mg 6", "6", "mg6"]
+    "MG7": ["mg 7", "7", "mg7"]
+    "ZS": ["mg zs", "zs"]
+    "HS": ["mg hs", "hs"]
+    "RX5": ["mg rx5", "rx5", "rx 5"]
+    "RX8": ["mg rx8", "rx8", "rx 8"]
+    "RX9": ["mg rx9", "rx9", "rx 9"]
+    "One": ["mg one", "one"]
+    "Whale": ["mg whale", "whale"]
+    "Rakan": ["mg rakan", "rakan"]
+    "MG4 EV": ["mg 4 ev", "mg4", "mg 4", "mg4 ev"]
+    "Cyberster": ["mg cyberster", "cyberster"]
+    "Gloster": ["mg gloster", "gloster"]
+
+# Common trim/variant aliases (brand-agnostic; extend as needed).
+variants:
+  "Trophy": ["trophy edition"]
+  "Luxury": ["lux", "فاخر"]
+  "Comfort": ["كومفورت"]
+  "Standard": ["std", "base", "قياسي"]
+  "Deluxe": ["دلوكس"]
+  "Exclusive": ["exclusiv"]
+  "Essence": []
+  "Turbo": ["تيربو"]
+
+colors:
+  White: ["ابيض", "أبيض", "white pearl", "pearl white"]
+  Black: ["اسود", "أسود"]
+  Silver: ["فضي", "سلفر"]
+  Grey: ["gray", "رمادي", "رصاصي"]
+  Blue: ["ازرق", "أزرق", "كحلي", "navy"]
+  Red: ["احمر", "أحمر"]
+  Gold: ["ذهبي", "gold beige"]
+  Brown: ["بني"]
+  Green: ["اخضر", "أخضر"]
+  Beige: ["بيج", "champagne"]
+  Orange: ["برتقالي"]
+
+transmission:
+  Automatic: ["auto", "اوتوماتيك", "أوتوماتيك", "اتوماتيك", "at", "cvt", "dct", "automatic transmission"]
+  Manual: ["عادي", "مانيوال", "يدوي", "mt", "stick"]
+
+fuel_type:
+  Petrol: ["gasoline", "gas", "بنزين", "petrol"]
+  Diesel: ["ديزل"]
+  Hybrid: ["هايبرد", "هجين", "hev", "phev", "plug-in hybrid"]
+  Electric: ["كهرباء", "كهربائي", "ev", "bev", "electric"]
+
+body_type:
+  SUV: ["جيب", "suv", "cross over", "crossover", "دفع رباعي"]
+  Sedan: ["سيدان", "صالون", "saloon"]
+  Hatchback: ["هاتشباك", "هاتشباك"]
+  Coupe: ["كوبيه"]
+  Pickup: ["بيك اب", "بيكب", "wanet", "ونيت", "truck"]
+  Van: ["فان", "باص"]
+  Convertible: ["كشف", "روفر", "cabrio", "roadster"]
+  Wagon: ["ستيشن", "estate"]
+
+specs_region:
+  GCC: ["خليجي", "gcc specs", "gcc", "gulf"]
+  American: ["امريكي", "أمريكي", "us specs", "american specs"]
+  European: ["اوروبي", "أوروبي", "euro specs"]
+  Canadian: ["كندي"]
+  Other: ["اخرى", "other specs"]
+
+# Segment lookup: "Brand|Model" -> segment (for competitor positioning in BI).
+segments:
+  "MG|MG3": "B-Segment Hatchback"
+  "MG|MG5": "C-Segment Sedan"
+  "MG|MG7": "D-Segment Sedan"
+  "MG|ZS": "Sub-Compact SUV"
+  "MG|HS": "Compact SUV"
+  "MG|RX5": "Compact SUV"
+  "MG|RX9": "Mid-Size SUV"
+  "MG|One": "Compact SUV"
+  "MG|Whale": "Mid-Size SUV"
+  "MG|MG4 EV": "C-Segment EV Hatchback"
+
+# Canonical body type per "Brand|Model" (fills Vehicle_Master when a listing
+# omits body type).
+model_body_type:
+  "MG|MG3": "Hatchback"
+  "MG|MG5": "Sedan"
+  "MG|MG7": "Sedan"
+  "MG|ZS": "SUV"
+  "MG|HS": "SUV"
+  "MG|RX5": "SUV"
+  "MG|RX9": "SUV"
+  "MG|One": "SUV"
+  "MG|Whale": "SUV"
+  "MG|MG4 EV": "Hatchback"
